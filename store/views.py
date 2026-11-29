@@ -1,14 +1,19 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import ExpressionWrapper, F, IntegerField, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.dateparse import parse_datetime
+from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
 from .forms import RefundForm
-from .models import Game, Library, RefundRequest, Tag
+from .models import Feedback, Game, Library, RefundRequest, Tag, UIEvent
 
 PLAYER_CHOICES = [
     ("solo", "單人可玩"),
@@ -201,3 +206,128 @@ def refund_done(request, pk):
         library_item__user=request.user,
     )
     return render(request, "store/refund_done.html", {"refund": refund})
+
+
+PAGE_IDS = {
+    "home", "search", "game", "library", "refund", "refund_confirm",
+    "refund_done", "login", "signup",
+}
+
+EVENT_TYPES = {
+    "page_view", "page_duration", "nav_click", "button_click",
+    "search", "filter_change", "form_invalid", "feedback_submit",
+}
+
+EVENT_REQUIRED = ["event_id", "session_id", "seq", "event_type", "page_id", "occurred_at"]
+
+EVENT_DATA_FIELDS = {
+    "result_count", "keyword_length", "filter_count", "zh", "tag_count",
+    "players", "price", "sale", "game_id", "visible_ms", "reason",
+    "logged_in", "rating", "field",
+}
+
+MAX_BODY_BYTES = 8192
+
+
+def json_error(message, status=400):
+    return JsonResponse({"success": False, "message": message}, status=status)
+
+
+def read_json(request):
+    if len(request.body) > MAX_BODY_BYTES:
+        return None, json_error("資料太大", 413)
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None, json_error("JSON 格式錯誤")
+    if not isinstance(data, dict):
+        return None, json_error("資料格式錯誤")
+    return data, None
+
+
+def clean_text(value, max_length):
+    if value is None:
+        return ""
+    return str(value)[:max_length]
+
+
+def clean_event_data(raw):
+    if not isinstance(raw, dict):
+        return {}
+    cleaned = {}
+    for key, value in raw.items():
+        if key not in EVENT_DATA_FIELDS:
+            continue
+        if isinstance(value, bool) or isinstance(value, (int, float)):
+            cleaned[key] = value
+        elif isinstance(value, str):
+            cleaned[key] = value[:50]
+    return cleaned
+
+
+@require_POST
+@csrf_protect
+def receive_event(request):
+    data, error = read_json(request)
+    if error:
+        return error
+
+    missing = [field for field in EVENT_REQUIRED if data.get(field) in (None, "")]
+    if missing:
+        return json_error("缺少必要欄位：" + "、".join(missing))
+
+    if data["event_type"] not in EVENT_TYPES:
+        return json_error("事件類型錯誤")
+    if data["page_id"] not in PAGE_IDS:
+        return json_error("頁面識別碼錯誤")
+
+    try:
+        seq = int(data["seq"])
+    except (TypeError, ValueError):
+        return json_error("seq 必須是數字")
+    if seq < 0:
+        return json_error("seq 必須是數字")
+
+    occurred_at = parse_datetime(str(data["occurred_at"]))
+    if occurred_at is None:
+        return json_error("occurred_at 時間格式錯誤")
+
+    record, created = UIEvent.objects.get_or_create(
+        event_id=clean_text(data["event_id"], 64),
+        defaults={
+            "session_id": clean_text(data["session_id"], 64),
+            "seq": seq,
+            "event_type": data["event_type"],
+            "page_id": data["page_id"],
+            "target_id": clean_text(data.get("target_id"), 50),
+            "occurred_at": occurred_at,
+            "ui_version": clean_text(data.get("ui_version"), 20),
+            "test_phase": clean_text(data.get("test_phase"), 20),
+            "data": clean_event_data(data.get("data")),
+        },
+    )
+    return JsonResponse({"success": True, "id": record.id, "duplicate": not created})
+
+
+@require_POST
+@csrf_protect
+def receive_feedback(request):
+    data, error = read_json(request)
+    if error:
+        return error
+
+    page_id = data.get("page_id")
+    rating = data.get("rating")
+    comment = data.get("comment")
+
+    if page_id not in PAGE_IDS:
+        return json_error("頁面識別碼錯誤")
+    if rating not in ("like", "dislike"):
+        return json_error("請選擇按讚或倒讚")
+    if not isinstance(comment, str) or not comment.strip():
+        return json_error("請填寫意見")
+    if len(comment.strip()) > 2000:
+        return json_error("意見不可超過 2000 字")
+
+    record = Feedback.objects.create(page_id=page_id, rating=rating, comment=comment.strip())
+    return JsonResponse({"success": True, "message": "感謝你的回饋，意見已儲存！", "id": record.id})

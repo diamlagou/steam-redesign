@@ -855,3 +855,91 @@ main > .library-list {
     background-color: rgba(255, 107, 107, 0.12);
     color: #FF6B6B;
 }
+
+.feedback {
+    max-width: 1152px;
+    width: calc(100% - 48px);
+    margin: 0 auto 28px;
+    padding: 22px 24px;
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.feedback h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.feedback fieldset {
+    border: none;
+    padding: 0;
+    margin: 0 0 14px;
+}
+
+.feedback legend {
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.feedback label[for="feedback-comment"] {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.feedback textarea {
+    width: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font: inherit;
+    resize: vertical;
+}
+
+.feedback textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.feedback .muted {
+    font-size: 14px;
+    margin: 6px 0 14px;
+}
+
+.feedback-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.feedback-actions p {
+    margin: 0;
+}
+
+.feedback-ok {
+    color: var(--ok);
+}
+
+.feedback-error {
+    color: var(--warn);
+}
+
+.tracking-notice {
+    font-size: 13px;
+    margin: 6px 0 0;
+}
+
+.tracking-notice button {
+    margin-left: 8px;
+}
+
+@media (max-width: 640px) {
+    .feedback {
+        width: calc(100% - 32px);
+        padding: 18px 16px;
+    }
+}

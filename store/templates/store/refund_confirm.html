@@ -2,6 +2,8 @@
 
 {% block title %}確認退款內容{% endblock %}
 
+{% block page_id %}refund_confirm{% endblock %}
+
 {% block content %}
 <main class="refund-page">
     <p><a href="{% url 'library' %}">收藏庫</a> ＞ {{ item.game.name }} ＞ 確認退款內容</p>
@@ -43,8 +45,8 @@
             <input type="hidden" name="method" value="{{ data.method }}">
             <input type="hidden" name="reason" value="{{ data.reason }}">
             <input type="hidden" name="note" value="{{ data.note }}">
-            <button type="submit" name="step" value="edit">返回修改</button>
-            <button type="submit" name="step" value="submit" class="btn-buy">確認送出</button>
+            <button type="submit" name="step" value="edit" data-track="refund_edit" data-track-type="button_click">返回修改</button>
+            <button type="submit" name="step" value="submit" class="btn-buy" data-track="refund_submit" data-track-type="button_click">確認送出</button>
         </form>
     </section>
 </main>

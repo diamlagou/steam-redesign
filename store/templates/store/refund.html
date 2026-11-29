@@ -2,8 +2,10 @@
 
 {% block title %}申請退款{% endblock %}
 
+{% block page_id %}refund{% endblock %}
+
 {% block content %}
-<main class="refund-page">
+<main class="refund-page"{% if form.reason.errors %} data-form-invalid="refund_reason"{% endif %}>
     <p><a href="{% url 'library' %}">收藏庫</a> ＞ {{ item.game.name }} ＞ 申請退款</p>
     <h1>申請退款：{{ item.game.name }}</h1>
 
@@ -36,8 +38,8 @@
             {{ form.note }}
 
             <div class="form-actions">
-                <a href="{% url 'library' %}" class="btn">取消</a>
-                <button type="submit" class="btn-primary">下一步：確認</button>
+                <a href="{% url 'library' %}" class="btn" data-track="refund_cancel" data-track-type="button_click">取消</a>
+                <button type="submit" class="btn-primary" data-track="refund_next" data-track-type="button_click">下一步：確認</button>
             </div>
         </form>
     </section>

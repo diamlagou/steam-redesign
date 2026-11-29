@@ -2,6 +2,8 @@
 
 {% block title %}商店首頁{% endblock %}
 
+{% block page_id %}home{% endblock %}
+
 {% block content %}
 <main>
     <section class="hero">
@@ -30,7 +32,7 @@
                 <label class="chip-option"><input type="checkbox" name="sale" value="1"><span>特價中</span></label>
             </fieldset>
 
-            <button type="submit" class="btn-primary">找遊戲（共 {{ total_games }} 款）</button>
+            <button type="submit" class="btn-primary" data-track="quick_search_submit" data-track-type="button_click">找遊戲（共 {{ total_games }} 款）</button>
         </form>
     </section>
 
@@ -39,7 +41,7 @@
 
         {% for game in sale_games %}
         <article style="--cover: {{ game.cover_color }};">
-            <h3><a href="{% url 'game_detail' game.pk %}">{{ game.name }}</a></h3>
+            <h3><a href="{% url 'game_detail' game.pk %}" data-track="sale_game_card" data-game-id="{{ game.pk }}">{{ game.name }}</a></h3>
             <p>{% for tag in game.tags.all %}{{ tag.name }}{% if not forloop.last %}、{% endif %}{% endfor %}{% if game.supports_zh_tw %}｜✓ 繁體中文{% endif %}</p>
             <p><del>NT${{ game.price }}</del> <strong>NT${{ game.final_price }}</strong>（-{{ game.discount }}%）</p>
         </article>

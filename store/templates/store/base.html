@@ -5,26 +5,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Steam Redesign{% endblock %}｜Steam Redesign</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="stylesheet" href="{% static 'store/style.css' %}">
+    <script src="{% static 'store/tracker.js' %}" defer></script>
+    <script src="{% static 'store/feedback.js' %}" defer></script>
 </head>
-<body>
+<body data-page-id="{% block page_id %}{{ request.resolver_match.url_name }}{% endblock %}" data-logged-in="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-event-url="{% url 'receive_event' %}">
     {% with current=request.resolver_match.url_name %}
     <header>
         <nav>
-            <a href="{% url 'index' %}" {% if current == 'index' %}class="active"{% endif %}>商店</a>
-            <a href="{% url 'search' %}" {% if current == 'search' %}class="active"{% endif %}>搜尋遊戲</a>
-            <a href="{% url 'library' %}" {% if current == 'library' %}class="active"{% endif %}>收藏庫</a>
+            <a href="{% url 'index' %}" data-track="nav_home" {% if current == 'index' %}class="active"{% endif %}>商店</a>
+            <a href="{% url 'search' %}" data-track="nav_search" {% if current == 'search' %}class="active"{% endif %}>搜尋遊戲</a>
+            <a href="{% url 'library' %}" data-track="nav_library" {% if current == 'library' %}class="active"{% endif %}>收藏庫</a>
 
             <div class="nav-right">
                 {% if user.is_authenticated %}
                 <span class="nav-user">你好，{{ user.username }}</span>
                 <form action="{% url 'logout' %}" method="post" class="nav-logout">
                     {% csrf_token %}
-                    <button type="submit">登出</button>
+                    <button type="submit" data-track="logout" data-track-type="button_click">登出</button>
                 </form>
                 {% else %}
-                <a href="{% url 'login' %}" {% if current == 'login' %}class="active"{% endif %}>登入</a>
-                <a href="{% url 'signup' %}" {% if current == 'signup' %}class="active"{% endif %}>註冊</a>
+                <a href="{% url 'login' %}" data-track="nav_login" {% if current == 'login' %}class="active"{% endif %}>登入</a>
+                <a href="{% url 'signup' %}" data-track="nav_signup" {% if current == 'signup' %}class="active"{% endif %}>註冊</a>
                 {% endif %}
             </div>
         </nav>
@@ -41,8 +44,30 @@
 
     {% block content %}{% endblock %}
 
+    <section class="feedback" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">這個頁面好用嗎？</h2>
+        <form id="feedback-form" data-api-url="{% url 'receive_feedback' %}" novalidate>
+            <fieldset>
+                <legend>頁面評價（必填）</legend>
+                <label class="chip-option"><input type="radio" name="rating" value="like" required><span>👍 好用</span></label>
+                <label class="chip-option"><input type="radio" name="rating" value="dislike" required><span>👎 不好用</span></label>
+            </fieldset>
+            <label for="feedback-comment">你的意見（必填）</label>
+            <textarea id="feedback-comment" name="comment" rows="3" maxlength="2000" required placeholder="哪裡好用、哪裡讓你卡住？最多 2000 字。"></textarea>
+            <p class="muted">請勿填寫密碼、電話等個人資料。</p>
+            <div class="feedback-actions">
+                <button id="feedback-submit" type="submit" class="btn-primary">送出回饋</button>
+                <p id="feedback-message" role="status" aria-live="polite"></p>
+            </div>
+        </form>
+    </section>
+
     <footer>
         <p>第 16 組｜Steam Redesign 期中專題</p>
+        <p class="tracking-notice">
+            本站會匿名記錄頁面瀏覽、點擊與停留時間，供課程分析使用，不記錄帳號與輸入內容。
+            <button type="button" id="tracking-toggle" class="btn-small">停止記錄</button>
+        </p>
     </footer>
 </body>
 </html>

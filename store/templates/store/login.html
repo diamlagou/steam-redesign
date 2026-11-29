@@ -3,7 +3,7 @@
 {% block title %}會員登入{% endblock %}
 
 {% block content %}
-<main class="login-page">
+<main class="login-page"{% if form.errors %} data-form-invalid="login"{% endif %}>
     <h1>會員登入</h1>
 
     {% if request.GET.next %}
@@ -30,9 +30,9 @@
             <input type="password" id="password" name="password" autocomplete="current-password" required>
         </p>
         <input type="hidden" name="next" value="{{ request.GET.next }}">
-        <button type="submit" class="btn-primary">登入</button>
+        <button type="submit" class="btn-primary" data-track="login_submit" data-track-type="button_click">登入</button>
     </form>
 
-    <p>還沒有帳號？<a href="{% url 'signup' %}">註冊</a></p>
+    <p>還沒有帳號？<a href="{% url 'signup' %}" data-track="login_to_signup">註冊</a></p>
 </main>
 {% endblock %}

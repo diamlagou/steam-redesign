@@ -1,6 +1,10 @@
-from django.contrib import admin, messages
+import csv
 
-from .models import Edition, Game, Library, RefundRequest, Tag
+from django.contrib import admin, messages
+from django.http import HttpResponse
+from django.utils import timezone
+
+from .models import Edition, Feedback, Game, Library, RefundRequest, Tag, UIEvent
 
 admin.site.site_header = "第16組 Steam Redesign 管理後台"
 admin.site.site_title = "Steam Redesign 管理後台"
@@ -110,3 +114,71 @@ class RefundRequestAdmin(admin.ModelAdmin):
     def reject_requests(self, request, queryset):
         updated = queryset.update(status="rejected")
         self.message_user(request, f"已拒絕 {updated} 筆退款申請。", messages.WARNING)
+
+
+def export_csv(filename, header, rows):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow(row)
+    return response
+
+
+@admin.register(UIEvent)
+class UIEventAdmin(admin.ModelAdmin):
+    list_display = ["id", "event_type", "page_id", "target_id", "short_session", "seq", "local_time", "data", "test_phase"]
+    list_filter = ["event_type", "page_id", "test_phase", "ui_version"]
+    search_fields = ["target_id", "session_id", "event_id"]
+    date_hierarchy = "occurred_at"
+    list_per_page = 100
+    actions = ["export_events_csv"]
+    readonly_fields = [f.name for f in UIEvent._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="使用階段")
+    def short_session(self, obj):
+        return obj.session_id[:8]
+
+    @admin.display(description="發生時間", ordering="occurred_at")
+    def local_time(self, obj):
+        return timezone.localtime(obj.occurred_at).strftime("%m/%d %H:%M:%S")
+
+    @admin.action(description="匯出選取的操作紀錄（CSV）")
+    def export_events_csv(self, request, queryset):
+        header = ["id", "event_id", "session_id", "seq", "event_type", "page_id", "target_id",
+                  "occurred_at", "ui_version", "test_phase", "visible_ms", "result_count", "data", "created_at"]
+        rows = (
+            [e.id, e.event_id, e.session_id, e.seq, e.event_type, e.page_id, e.target_id,
+             timezone.localtime(e.occurred_at).isoformat(), e.ui_version, e.test_phase,
+             e.data.get("visible_ms", ""), e.data.get("result_count", ""), e.data,
+             timezone.localtime(e.created_at).isoformat()]
+            for e in queryset.order_by("id")
+        )
+        return export_csv("ui_events.csv", header, rows)
+
+
+@admin.register(Feedback)
+class FeedbackAdmin(admin.ModelAdmin):
+    list_display = ["id", "page_id", "rating", "short_comment", "created_at"]
+    list_filter = ["rating", "page_id"]
+    search_fields = ["comment"]
+    date_hierarchy = "created_at"
+    actions = ["export_feedback_csv"]
+
+    @admin.display(description="意見內容")
+    def short_comment(self, obj):
+        return obj.comment if len(obj.comment) <= 40 else obj.comment[:40] + "…"
+
+    @admin.action(description="匯出選取的回饋（CSV）")
+    def export_feedback_csv(self, request, queryset):
+        header = ["id", "page_id", "rating", "comment", "created_at"]
+        rows = (
+            [f.id, f.page_id, f.rating, f.comment, timezone.localtime(f.created_at).isoformat()]
+            for f in queryset.order_by("id")
+        )
+        return export_csv("feedback.csv", header, rows)

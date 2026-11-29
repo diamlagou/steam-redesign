@@ -173,3 +173,45 @@ class RefundRequest(models.Model):
     @property
     def number(self):
         return f"R-{self.pk:05d}"
+
+
+class UIEvent(models.Model):
+    event_id = models.CharField("事件識別碼", max_length=64, unique=True)
+    session_id = models.CharField("使用階段", max_length=64, db_index=True)
+    seq = models.PositiveIntegerField("順序")
+    event_type = models.CharField("事件類型", max_length=30, db_index=True)
+    page_id = models.CharField("頁面", max_length=30, db_index=True)
+    target_id = models.CharField("操作元件", max_length=50, blank=True, default="")
+    occurred_at = models.DateTimeField("發生時間")
+    ui_version = models.CharField("介面版本", max_length=20, blank=True, default="")
+    test_phase = models.CharField("測試階段", max_length=20, blank=True, default="")
+    data = models.JSONField("附加資料", default=dict, blank=True)
+    created_at = models.DateTimeField("寫入時間", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "操作紀錄"
+        verbose_name_plural = "操作紀錄"
+
+    def __str__(self):
+        return f"{self.event_type}｜{self.page_id}｜{self.target_id}"
+
+
+class Feedback(models.Model):
+    RATING_CHOICES = [
+        ("like", "按讚"),
+        ("dislike", "倒讚"),
+    ]
+
+    page_id = models.CharField("頁面", max_length=30, db_index=True)
+    rating = models.CharField("評價", max_length=10, choices=RATING_CHOICES)
+    comment = models.TextField("意見內容", max_length=2000)
+    created_at = models.DateTimeField("送出時間", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "使用者回饋"
+        verbose_name_plural = "使用者回饋"
+
+    def __str__(self):
+        return f"{self.page_id}｜{self.get_rating_display()}"

@@ -3,7 +3,7 @@
 {% block title %}搜尋遊戲{% endblock %}
 
 {% block content %}
-<main class="search-layout">
+<main class="search-layout" id="search-results" data-result-count="{{ result_count }}" data-keyword-length="{{ q|length }}" data-zh="{% if zh %}1{% else %}0{% endif %}" data-tag-count="{{ selected_tags|length }}" data-players="{{ players }}" data-price="{{ price }}" data-sale="{% if sale %}1{% else %}0{% endif %}">
     <h1>搜尋遊戲</h1>
 
     <form action="{% url 'search' %}" method="get" class="search-bar">
@@ -14,7 +14,7 @@
         {% if players %}<input type="hidden" name="players" value="{{ players }}">{% endif %}
         {% if price %}<input type="hidden" name="price" value="{{ price }}">{% endif %}
         {% if sale %}<input type="hidden" name="sale" value="1">{% endif %}
-        <button type="submit" class="btn-primary">搜尋</button>
+        <button type="submit" class="btn-primary" data-track="keyword_search_submit" data-track-type="button_click">搜尋</button>
     </form>
 
     <section class="applied">
@@ -22,10 +22,10 @@
         {% if applied %}
         <ul>
             {% for label, remove_url in applied %}
-            <li>{{ label }} <a href="{{ remove_url }}" aria-label="移除 {{ label }}">✕</a></li>
+            <li>{{ label }} <a href="{{ remove_url }}" data-track="filter_remove" data-track-type="button_click" aria-label="移除 {{ label }}">✕</a></li>
             {% endfor %}
         </ul>
-        <a href="{% url 'search' %}" class="btn btn-small">全部清除</a>
+        <a href="{% url 'search' %}" class="btn btn-small" data-track="filter_clear_all" data-track-type="button_click">全部清除</a>
         {% else %}
         <p class="no-filter">尚未套用任何條件，目前顯示全部遊戲。</p>
         {% endif %}
@@ -66,7 +66,7 @@
                 <label><input type="checkbox" name="sale" value="1" {% if sale %}checked{% endif %}> 只看特價</label>
             </fieldset>
 
-            <button type="submit" class="btn-primary">套用篩選</button>
+            <button type="submit" class="btn-primary" data-track="filter_apply" data-track-type="button_click">套用篩選</button>
         </form>
     </aside>
 
@@ -75,7 +75,7 @@
 
         {% for game in games %}
         <article style="--cover: {{ game.cover_color }};">
-            <h3><a href="{% url 'game_detail' game.pk %}">{{ game.name }}</a></h3>
+            <h3><a href="{% url 'game_detail' game.pk %}" data-track="result_game_card" data-game-id="{{ game.pk }}">{{ game.name }}</a></h3>
             <p>{{ game.players_display }}{% for tag in game.tags.all %}・{{ tag.name }}{% endfor %}{% if game.supports_zh_tw %}｜✓ 繁體中文{% endif %}</p>
             <p>
                 {% if game.discount %}<del>NT${{ game.price }}</del> {% endif %}
@@ -87,7 +87,7 @@
         <div class="empty-result">
             <h3>找不到符合條件的遊戲</h3>
             <p>試著移除部分條件，或換一個關鍵字。</p>
-            <a href="{% url 'search' %}" class="btn">清除所有條件</a>
+            <a href="{% url 'search' %}" class="btn" data-track="empty_clear_all" data-track-type="button_click">清除所有條件</a>
         </div>
         {% endfor %}
     </section>

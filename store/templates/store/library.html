@@ -23,11 +23,11 @@
             <p class="refund-no">遊玩已超過 2 小時，無法退款</p>
             {% endif %}
             {% endwith %}
-            <button type="button" class="btn-buy">開始遊戲</button>
-            <a href="{% url 'refund_request' item.pk %}" class="btn btn-refund">申請退款</a>
+            <button type="button" class="btn-buy" data-track="start_game" data-track-type="button_click" data-game-id="{{ item.game.pk }}">開始遊戲</button>
+            <a href="{% url 'refund_request' item.pk %}" class="btn btn-refund" data-track="refund_open" data-track-type="button_click" data-game-id="{{ item.game.pk }}">申請退款</a>
         </article>
         {% empty %}
-        <p>收藏庫目前沒有遊戲，<a href="{% url 'search' %}">去找遊戲</a>。</p>
+        <p>收藏庫目前沒有遊戲，<a href="{% url 'search' %}" data-track="empty_library_search">去找遊戲</a>。</p>
         {% endfor %}
     </section>
 

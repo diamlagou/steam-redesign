@@ -2,9 +2,11 @@
 
 {% block title %}{{ game.name }}{% endblock %}
 
+{% block page_id %}game{% endblock %}
+
 {% block content %}
-<main>
-    <p><a href="{% url 'index' %}">商店</a> ＞ {{ game.name }}</p>
+<main id="game-page" data-game-id="{{ game.pk }}">
+    <p><a href="{% url 'index' %}" data-track="breadcrumb_home">商店</a> ＞ {{ game.name }}</p>
     <h1>{{ game.name }}</h1>
 
     <section class="highlights">
@@ -20,7 +22,7 @@
             <dd>{{ game.players_display }}{% for tag in game.tags.all %}・{{ tag.name }}{% endfor %}</dd>
 
             <dt>電腦需求</dt>
-            <dd>記憶體 {{ game.memory_gb }} GB <button type="button" class="btn-primary">檢查我的電腦</button></dd>
+            <dd>記憶體 {{ game.memory_gb }} GB <button type="button" class="btn-primary" data-track="check_pc" data-track-type="button_click" data-game-id="{{ game.pk }}">檢查我的電腦</button></dd>
         </dl>
     </section>
 
