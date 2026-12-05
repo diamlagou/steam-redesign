@@ -1,0 +1,211 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .dash-wrap { max-width: 1200px; }
+  .dash-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 20px; }
+  .dash-toolbar a { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 6px; text-decoration: none; }
+  .dash-toolbar a.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .dash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .dash-stat { background: var(--darkened-bg); border: 1px solid var(--hairline-color); border-radius: 8px; padding: 16px; }
+  .dash-stat .label { font-size: 13px; color: var(--body-quiet-color); }
+  .dash-stat .value { font-size: 32px; font-weight: 700; margin-top: 6px; color: var(--body-fg); }
+  .dash-card { background: var(--body-bg); border: 1px solid var(--hairline-color); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .dash-card h2 { margin: 0 0 4px; font-size: 16px; background: none; color: var(--body-fg); padding: 0; }
+  .dash-card .note { font-size: 12px; color: var(--body-quiet-color); margin: 0 0 12px; }
+  .dash-card .chart-box { position: relative; height: 280px; }
+  .dashboard-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .dashboard-chart-grid .dash-card { margin-bottom: 0; }
+  .dash-empty { color: var(--body-quiet-color); padding: 40px 0; text-align: center; }
+  .dash-analysis { margin-top: 20px; }
+  .dash-analysis li { margin-bottom: 10px; line-height: 1.6; list-style: disc; }
+  .dash-analysis strong { color: var(--body-fg); }
+  @media (max-width: 900px) {
+    .dashboard-chart-grid { grid-template-columns: 1fr; }
+    .dash-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">首頁</a> › 使用者行為 Dashboard
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+  <div class="dash-toolbar">
+    <span>資料範圍：</span>
+    {% for value, label in phase_choices %}
+      <a href="?phase={{ value }}" class="{% if value == phase %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="dash-stats">
+    <div class="dash-stat"><div class="label">總操作次數</div><div class="value">{{ total_events }}</div></div>
+    <div class="dash-stat"><div class="label">使用者工作階段數</div><div class="value">{{ total_sessions }}</div></div>
+    <div class="dash-stat"><div class="label">按讚數</div><div class="value">{{ total_likes }}</div></div>
+    <div class="dash-stat"><div class="label">倒讚數</div><div class="value">{{ total_dislikes }}</div></div>
+  </div>
+
+  <div class="dash-card">
+    <h2>每日操作趨勢</h2>
+    <p class="note">依操作發生日期計算每天的事件數。</p>
+    <div class="chart-box"><canvas id="dailyEventsChart"></canvas></div>
+  </div>
+
+  <div class="dashboard-chart-grid">
+    <div class="dash-card">
+      <h2>事件類型排行</h2>
+      <p class="note">依 event_type 計數，比較哪一類操作最常出現。</p>
+      <div class="chart-box"><canvas id="eventTypeChart"></canvas></div>
+    </div>
+
+    <div class="dash-card">
+      <h2>各頁面瀏覽次數</h2>
+      <p class="note">只計算 page_view，代表每個頁面被進入幾次。</p>
+      <div class="chart-box"><canvas id="pageChart"></canvas></div>
+    </div>
+
+    <div class="dash-card">
+      <h2>功能使用排行（前 10 名）</h2>
+      <p class="note">依按鈕與連結的 target_id 計數。</p>
+      <div class="chart-box"><canvas id="actionChart"></canvas></div>
+    </div>
+
+    <div class="dash-card">
+      <h2>各頁面平均可見時間（秒）</h2>
+      <p class="note">有效 page_duration 的 visible_ms 平均後除以 1000。</p>
+      <div class="chart-box"><canvas id="durationChart"></canvas></div>
+    </div>
+
+    <div class="dash-card">
+      <h2>各頁面回饋分析</h2>
+      <p class="note">比較每頁的按讚與倒讚筆數。</p>
+      <div class="chart-box"><canvas id="feedbackChart"></canvas></div>
+    </div>
+
+    <div class="dash-card dash-analysis">
+      <h2>UI/UX 自動分析結果</h2>
+      <p class="note">規則式初步分析，不是 AI 判斷；實際原因仍需搭配使用者測試與文字回饋確認。</p>
+      {% if analysis_results %}
+        <ul>
+          {% for item in analysis_results %}
+            <li><strong>{{ item.title }}：</strong>{{ item.description }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="dash-empty">目前資料不足</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_values|json_script:"chart-values" }}
+{{ event_labels|json_script:"event-labels" }}
+{{ event_values|json_script:"event-values" }}
+{{ page_labels|json_script:"page-labels" }}
+{{ page_values|json_script:"page-values" }}
+{{ action_labels|json_script:"action-labels" }}
+{{ action_values|json_script:"action-values" }}
+{{ duration_labels|json_script:"duration-labels" }}
+{{ duration_values|json_script:"duration-values" }}
+{{ feedback_labels|json_script:"feedback-labels" }}
+{{ feedback_likes|json_script:"feedback-likes" }}
+{{ feedback_dislikes|json_script:"feedback-dislikes" }}
+
+<script src="{% static 'store/chart.umd.js' %}"></script>
+<script>
+  (function () {
+    function read(id) {
+      return JSON.parse(document.getElementById(id).textContent);
+    }
+
+    const styles = getComputedStyle(document.documentElement);
+    const textColor = styles.getPropertyValue("--body-fg").trim() || "#333";
+    const gridColor = styles.getPropertyValue("--hairline-color").trim() || "#ddd";
+    const blue = "#3b82c4";
+    const green = "#2f9e6b";
+    const red = "#d0534f";
+
+    Chart.defaults.color = textColor;
+    Chart.defaults.borderColor = gridColor;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+    function emptyNotice(canvas) {
+      const box = canvas.parentElement;
+      box.innerHTML = '<p class="dash-empty">目前資料不足</p>';
+    }
+
+    function barChart(id, labels, values, label, color, horizontal) {
+      const canvas = document.getElementById(id);
+      if (!labels.length) {
+        emptyNotice(canvas);
+        return;
+      }
+      new Chart(canvas, {
+        type: "bar",
+        data: { labels: labels, datasets: [{ label: label, data: values, backgroundColor: color, borderRadius: 4 }] },
+        options: {
+          indexAxis: horizontal ? "y" : "x",
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    const dailyLabels = read("chart-labels");
+    const dailyCanvas = document.getElementById("dailyEventsChart");
+    if (dailyLabels.length) {
+      new Chart(dailyCanvas, {
+        type: "line",
+        data: {
+          labels: dailyLabels,
+          datasets: [{ label: "操作次數", data: read("chart-values"), borderColor: blue, backgroundColor: blue, tension: 0, pointRadius: 4 }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    } else {
+      emptyNotice(dailyCanvas);
+    }
+
+    barChart("eventTypeChart", read("event-labels"), read("event-values"), "次數", blue, true);
+    barChart("pageChart", read("page-labels"), read("page-values"), "瀏覽次數", blue, false);
+    barChart("actionChart", read("action-labels"), read("action-values"), "次數", blue, true);
+    barChart("durationChart", read("duration-labels"), read("duration-values"), "平均秒數", blue, false);
+
+    const feedbackLabels = read("feedback-labels");
+    const feedbackCanvas = document.getElementById("feedbackChart");
+    if (feedbackLabels.length) {
+      new Chart(feedbackCanvas, {
+        type: "bar",
+        data: {
+          labels: feedbackLabels,
+          datasets: [
+            { label: "按讚", data: read("feedback-likes"), backgroundColor: green, borderRadius: 4 },
+            { label: "倒讚", data: read("feedback-dislikes"), backgroundColor: red, borderRadius: 4 }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    } else {
+      emptyNotice(feedbackCanvas);
+    }
+  })();
+</script>
+{% endblock %}

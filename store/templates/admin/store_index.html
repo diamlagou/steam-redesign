@@ -1,0 +1,14 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+<div class="module" style="margin-bottom: 20px;">
+  <table style="width: 100%;">
+    <caption>資料分析</caption>
+    <tr>
+      <th scope="row"><a href="{% url 'admin:dashboard' %}">使用者行為 Dashboard</a></th>
+      <td>統計操作紀錄與使用者回饋，並以圖表呈現</td>
+    </tr>
+  </table>
+</div>
+{{ block.super }}
+{% endblock %}

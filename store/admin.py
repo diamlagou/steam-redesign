@@ -2,8 +2,10 @@ import csv
 
 from django.contrib import admin, messages
 from django.http import HttpResponse
+from django.urls import path
 from django.utils import timezone
 
+from .dashboard import dashboard
 from .models import Edition, Feedback, Game, Library, RefundRequest, Tag, UIEvent
 
 admin.site.site_header = "第16組 Steam Redesign 管理後台"
@@ -182,3 +184,17 @@ class FeedbackAdmin(admin.ModelAdmin):
             for f in queryset.order_by("id")
         )
         return export_csv("feedback.csv", header, rows)
+
+
+original_get_urls = admin.site.get_urls
+
+
+def get_admin_urls():
+    custom_urls = [
+        path("dashboard/", admin.site.admin_view(dashboard), name="dashboard"),
+    ]
+    return custom_urls + original_get_urls()
+
+
+admin.site.get_urls = get_admin_urls
+admin.site.index_template = "admin/store_index.html"
