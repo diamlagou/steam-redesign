@@ -6,12 +6,13 @@
   const SEQ_KEY = "steam16_seq";
   const PHASE_KEY = "steam16_test_phase";
   const LOG_KEY = "steam16_event_log";
-  const UI_VERSION = "hw2-v1";
+  const UI_VERSION = "final-v1";
   const MIN_VISIBLE_MS = 300;
   const ALLOWED_FIELDS = [
     "result_count", "keyword_length", "filter_count", "zh", "tag_count",
     "players", "price", "sale", "game_id", "visible_ms", "reason",
-    "logged_in", "rating", "field"
+    "logged_in", "rating", "field", "score", "mode", "result",
+    "gpu_level", "pass_count", "warn_count", "unknown_count"
   ];
 
   const body = document.body;

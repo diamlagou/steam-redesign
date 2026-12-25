@@ -1,13 +1,26 @@
 {% extends "store/base.html" %}
+{% load static store_extras %}
 
 {% block title %}{{ game.name }}{% endblock %}
 
 {% block page_id %}game{% endblock %}
 
+{% block extra_scripts %}<script src="{% static 'store/pc-check.js' %}" defer></script>{% endblock %}
+
 {% block content %}
 <main id="game-page" data-game-id="{{ game.pk }}">
-    <p><a href="{% url 'index' %}" data-track="breadcrumb_home">商店</a> ＞ {{ game.name }}</p>
-    <h1>{{ game.name }}</h1>
+    <p><a href="{% url 'index' %}" data-track="breadcrumb_home">首頁</a> ＞ {{ game.name }}</p>
+    <div class="game-banner">
+        {% game_cover game "banner" %}
+        <div class="game-banner-text">
+            <h1>{{ game.name }}</h1>
+            <p class="banner-price">
+                {% if game.discount %}<del>{{ game.price|price_text }}</del> {% endif %}
+                <strong>{{ game.final_price|price_text }}</strong>
+                {% if game.discount %}<span class="badge-sale">-{{ game.discount }}%</span>{% endif %}
+            </p>
+        </div>
+    </div>
 
     <section class="highlights">
         <h2>購買前重點</h2>
@@ -22,39 +35,71 @@
             <dd>{{ game.players_display }}{% for tag in game.tags.all %}・{{ tag.name }}{% endfor %}</dd>
 
             <dt>電腦需求</dt>
-            <dd>記憶體 {{ game.memory_gb }} GB <button type="button" class="btn-primary" data-track="check_pc" data-track-type="button_click" data-game-id="{{ game.pk }}">檢查我的電腦</button></dd>
+            <dd>{{ game.get_gpu_level_display }}・記憶體 {{ game.memory_gb }} GB <a href="#requirements" class="btn btn-primary btn-check" data-track="check_pc" data-track-type="button_click" data-game-id="{{ game.pk }}" data-pc-check>檢查我的電腦</a></dd>
         </dl>
     </section>
 
     <section>
         <h2>關於這款遊戲</h2>
         <p>{{ game.description|default:"尚無簡介。" }}</p>
+        {% if game.feature_list %}
+        <h3>遊戲特色</h3>
+        <ul class="feature-list">
+            {% for feature in game.feature_list %}<li>{{ feature }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        <p class="muted">試玩：購買後可在收藏庫按「開始遊戲」玩一段 {{ game.get_play_mode_display }} 小遊戲。</p>
     </section>
 
-    <section>
-        <h2>電腦需求</h2>
-        <table>
+    <section id="requirements" class="requirements" data-req-threads="{{ game.cpu_threads }}" data-req-gpu="{{ game.gpu_level }}" data-req-memory="{{ game.memory_gb }}" data-req-storage="{{ game.storage_gb }}">
+        <div class="req-head">
+            <h2>電腦需求</h2>
+            <button type="button" class="btn-primary" data-track="check_pc" data-track-type="button_click" data-game-id="{{ game.pk }}" data-pc-check>檢查我的電腦</button>
+        </div>
+        <p class="pc-summary" id="pc-summary" role="status" aria-live="polite">按「檢查我的電腦」，會在你的瀏覽器裡偵測硬體並和這款遊戲比對，資料不會上傳。</p>
+        <table class="req-table">
             <thead>
                 <tr>
                     <th>項目</th>
                     <th>遊戲需要</th>
+                    <th>你的電腦</th>
+                    <th>結果</th>
                 </tr>
             </thead>
             <tbody>
-                <tr>
+                <tr data-req="os">
                     <td>作業系統</td>
                     <td>{{ game.os_requirement }}</td>
+                    <td class="pc-value">—</td>
+                    <td class="pc-result">—</td>
                 </tr>
-                <tr>
+                <tr data-req="cpu">
+                    <td>處理器</td>
+                    <td>{{ game.cpu_requirement }}<br><small class="muted">至少 {{ game.cpu_threads }} 執行緒</small></td>
+                    <td class="pc-value">—</td>
+                    <td class="pc-result">—</td>
+                </tr>
+                <tr data-req="gpu">
+                    <td>顯示卡</td>
+                    <td>{{ game.gpu_requirement }}{% if game.gpu_requirement != game.get_gpu_level_display %}<br><small class="muted">{{ game.get_gpu_level_display }}</small>{% endif %}</td>
+                    <td class="pc-value">—</td>
+                    <td class="pc-result">—</td>
+                </tr>
+                <tr data-req="memory">
                     <td>記憶體</td>
                     <td>{{ game.memory_gb }} GB</td>
+                    <td class="pc-value">—</td>
+                    <td class="pc-result">—</td>
                 </tr>
-                <tr>
+                <tr data-req="storage">
                     <td>硬碟空間</td>
                     <td>{{ game.storage_gb }} GB</td>
+                    <td class="pc-value">—</td>
+                    <td class="pc-result">—</td>
                 </tr>
             </tbody>
         </table>
+        <p class="muted pc-note">瀏覽器只能讀到部分硬體資訊：讀不到處理器型號和硬碟空間，記憶體最多只回報到 8 GB。偵測不到的項目可以自己選擇。</p>
     </section>
 
     <section>
@@ -73,7 +118,7 @@
                 <tr>
                     <td>{{ edition.name }}</td>
                     <td>{{ edition.content|default:"完整遊戲" }}</td>
-                    <td>NT${{ edition.price }}</td>
+                    <td>{{ edition.price|price_text }}</td>
                     <td>
                         {% include "store/library_button.html" %}
                     </td>
@@ -83,8 +128,8 @@
                     <td>標準版</td>
                     <td>完整遊戲</td>
                     <td>
-                        {% if game.discount %}<del>NT${{ game.price }}</del> {% endif %}
-                        NT${{ game.final_price }}
+                        {% if game.discount %}<del>{{ game.price|price_text }}</del> {% endif %}
+                        {{ game.final_price|price_text }}
                     </td>
                     <td>
                         {% include "store/library_button.html" %}

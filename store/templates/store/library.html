@@ -1,6 +1,9 @@
 {% extends "store/base.html" %}
+{% load static store_extras %}
 
 {% block title %}我的收藏庫{% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'store/minigame.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <main>
@@ -10,6 +13,8 @@
     <section class="library-list">
         {% for item in items %}
         <article>
+            <a href="{% url 'game_detail' item.game.pk %}" class="library-cover" data-track="library_cover" data-game-id="{{ item.game.pk }}" aria-hidden="true" tabindex="-1">{% game_cover item.game "thumb" %}</a>
+            <div class="library-info">
             <h2>{{ item.game.name }}</h2>
             <p>{{ item.purchased_at|date:"Y 年 n 月 j 日" }}購買・遊玩 {{ item.playtime_hours }} 小時</p>
             {% with refund=item.active_refund %}
@@ -23,7 +28,8 @@
             <p class="refund-no">遊玩已超過 2 小時，無法退款</p>
             {% endif %}
             {% endwith %}
-            <button type="button" class="btn-buy" data-track="start_game" data-track-type="button_click" data-game-id="{{ item.game.pk }}">開始遊戲</button>
+            </div>
+            <button type="button" class="btn-buy" data-track="start_game" data-track-type="button_click" data-game-id="{{ item.game.pk }}" data-game-name="{{ item.game.name }}" data-play-mode="{{ item.game.play_mode }}" data-cover="{{ item.game.cover_color }}" data-icon="{{ item.game.cover_icon }}">▶ 開始遊戲</button>
             <a href="{% url 'refund_request' item.pk %}" class="btn btn-refund" data-track="refund_open" data-track-type="button_click" data-game-id="{{ item.game.pk }}">申請退款</a>
         </article>
         {% empty %}
@@ -34,6 +40,28 @@
     <aside>
         <h2>退款規則</h2>
         <p>購買 14 天內，且遊玩未滿 2 小時的遊戲可以申請退款。</p>
+        <p class="muted">「開始遊戲」會開啟這款遊戲的網頁試玩版，一局 30 秒，不會計入遊玩時數。</p>
     </aside>
+
+    <div class="minigame" id="minigame" hidden>
+        <div class="minigame-box" role="dialog" aria-modal="true" aria-labelledby="minigame-title">
+            <div class="minigame-head">
+                <div>
+                    <h2 id="minigame-title">試玩</h2>
+                    <p id="minigame-goal" class="muted"></p>
+                </div>
+                <button type="button" class="btn-small" id="minigame-close" data-track="minigame_close" data-track-type="button_click" aria-label="關閉試玩">✕ 關閉</button>
+            </div>
+            <div class="minigame-stage">
+                <canvas id="minigame-canvas" width="640" height="400"></canvas>
+                <div class="minigame-hud"><span id="minigame-score">分數 0</span><span id="minigame-time">30 秒</span></div>
+                <div class="minigame-overlay" id="minigame-overlay">
+                    <p id="minigame-message"></p>
+                    <button type="button" class="btn-buy" id="minigame-start" data-track="minigame_replay" data-track-type="button_click">開始</button>
+                </div>
+            </div>
+            <p class="muted minigame-help" id="minigame-help"></p>
+        </div>
+    </div>
 </main>
 {% endblock %}

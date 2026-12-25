@@ -30,10 +30,15 @@ EVENT_NAMES = {
     "filter_change": "篩選",
     "form_invalid": "表單錯誤",
     "feedback_submit": "送出回饋",
+    "minigame_start": "開始試玩",
+    "minigame_end": "試玩結束",
+    "pc_check": "檢查電腦",
 }
 
 TARGET_NAMES = {
     "nav_home": "導覽：首頁",
+    "minigame_replay": "試玩：再玩一次",
+    "minigame_close": "試玩：關閉",
     "nav_search": "導覽：找遊戲",
     "nav_library": "導覽：收藏庫",
     "nav_login": "導覽：登入",

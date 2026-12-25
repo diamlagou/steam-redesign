@@ -21,6 +21,32 @@ class Tag(models.Model):
 
 
 class Game(models.Model):
+    GPU_LEVEL_CHOICES = [
+        (1, "內建顯示晶片即可"),
+        (2, "入門獨立顯卡"),
+        (3, "中階獨立顯卡"),
+        (4, "高階獨立顯卡"),
+    ]
+    PLAY_MODE_CHOICES = [
+        ("catch", "接東西"),
+        ("dodge", "閃避"),
+        ("fishing", "釣魚"),
+        ("find", "找線索"),
+        ("rhythm", "節奏"),
+        ("quiz", "問答"),
+        ("defense", "防守"),
+        ("stack", "堆疊"),
+    ]
+    COVER_SCENE_CHOICES = [
+        ("sky", "天空"),
+        ("sea", "海洋"),
+        ("space", "太空"),
+        ("city", "城市"),
+        ("forest", "森林"),
+        ("snow", "雪山"),
+        ("night", "夜晚"),
+        ("indoor", "室內"),
+    ]
     RATING_CHOICES = [
         ("G", "普遍級"),
         ("P", "保護級 6+"),
@@ -40,7 +66,15 @@ class Game(models.Model):
     os_requirement = models.CharField("作業系統需求", max_length=50, default="Windows 10 以上")
     memory_gb = models.PositiveSmallIntegerField("記憶體需求（GB）", default=8)
     storage_gb = models.PositiveSmallIntegerField("硬碟空間需求（GB）", default=10)
+    cpu_requirement = models.CharField("處理器需求", max_length=60, default="雙核心處理器")
+    cpu_threads = models.PositiveSmallIntegerField("處理器最少執行緒", default=2)
+    gpu_requirement = models.CharField("顯示卡需求", max_length=60, default="內建顯示晶片即可")
+    gpu_level = models.PositiveSmallIntegerField("顯示卡等級", choices=GPU_LEVEL_CHOICES, default=1)
+    features = models.TextField("遊戲特色（一行一項）", blank=True)
+    play_mode = models.CharField("試玩玩法", max_length=10, choices=PLAY_MODE_CHOICES, default="catch")
     cover_color = models.CharField("封面顏色", max_length=7, default="#3A7BD5")
+    cover_icon = models.CharField("封面圖示", max_length=8, default="🎮")
+    cover_scene = models.CharField("封面場景", max_length=10, choices=COVER_SCENE_CHOICES, default="sky")
     tags = models.ManyToManyField(Tag, verbose_name="標籤", related_name="games", blank=True)
     created_at = models.DateTimeField("建立時間", auto_now_add=True)
 
@@ -55,6 +89,10 @@ class Game(models.Model):
     @property
     def final_price(self):
         return self.price * (100 - self.discount) // 100
+
+    @property
+    def feature_list(self):
+        return [line.strip() for line in self.features.splitlines() if line.strip()]
 
     @property
     def players_display(self):

@@ -1,12 +1,15 @@
 {% extends "store/base.html" %}
+{% load static %}
 
 {% block title %}會員註冊{% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'store/signup-check.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <main class="login-page"{% if form.errors %} data-form-invalid="signup"{% endif %}>
     <h1>會員註冊</h1>
 
-    <form method="post">
+    <form method="post" id="signup-form" data-check-url="{% url 'username_check' %}" novalidate>
         {% csrf_token %}
 
         {% for field in form %}

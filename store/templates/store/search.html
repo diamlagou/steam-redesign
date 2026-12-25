@@ -1,6 +1,9 @@
 {% extends "store/base.html" %}
+{% load static store_extras %}
 
 {% block title %}搜尋遊戲{% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'store/filter-preview.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <main class="search-layout" id="search-results" data-result-count="{{ result_count }}" data-keyword-length="{{ q|length }}" data-zh="{% if zh %}1{% else %}0{% endif %}" data-tag-count="{{ selected_tags|length }}" data-players="{{ players }}" data-price="{{ price }}" data-sale="{% if sale %}1{% else %}0{% endif %}">
@@ -8,7 +11,10 @@
 
     <form action="{% url 'search' %}" method="get" class="search-bar">
         <label for="keyword">關鍵字</label>
-        <input type="search" id="keyword" name="q" value="{{ q }}" placeholder="輸入遊戲名稱或簡介中的關鍵字">
+        <span class="search-input">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <input type="search" id="keyword" name="q" value="{{ q }}" placeholder="輸入遊戲名稱或簡介中的關鍵字">
+        </span>
         {% if zh %}<input type="hidden" name="zh" value="1">{% endif %}
         {% for tag_id in selected_tags %}<input type="hidden" name="tag" value="{{ tag_id }}">{% endfor %}
         {% if players %}<input type="hidden" name="players" value="{{ players }}">{% endif %}
@@ -34,7 +40,8 @@
 
     <aside>
         <h2>篩選</h2>
-        <form action="{% url 'search' %}" method="get" class="filter-form">
+        <p class="preview-hint">括號內是選了之後的結果數，變灰代表沒有符合的遊戲。</p>
+        <form action="{% url 'search' %}" method="get" class="filter-form" data-filter-preview data-submit-label="套用篩選">
             {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
 
             <fieldset>
@@ -66,20 +73,22 @@
                 <label><input type="checkbox" name="sale" value="1" {% if sale %}checked{% endif %}> 只看特價</label>
             </fieldset>
 
-            <button type="submit" class="btn-primary" data-track="filter_apply" data-track-type="button_click">套用篩選</button>
+            <button type="submit" class="btn-primary" data-track="filter_apply" data-track-type="button_click" data-preview-submit>套用篩選</button>
         </form>
+        {{ preview_games|json_script:"preview-games" }}
     </aside>
 
     <section class="game-grid">
         <h2>搜尋結果</h2>
 
         {% for game in games %}
-        <article style="--cover: {{ game.cover_color }};">
+        <article class="game-card">
+            {% game_cover game %}
             <h3><a href="{% url 'game_detail' game.pk %}" data-track="result_game_card" data-game-id="{{ game.pk }}">{{ game.name }}</a></h3>
             <p>{{ game.players_display }}{% for tag in game.tags.all %}・{{ tag.name }}{% endfor %}{% if game.supports_zh_tw %}｜✓ 繁體中文{% endif %}</p>
             <p>
-                {% if game.discount %}<del>NT${{ game.price }}</del> {% endif %}
-                <strong>NT${{ game.final }}</strong>
+                {% if game.discount %}<del>{{ game.price|price_text }}</del> {% endif %}
+                <strong>{{ game.final|price_text }}</strong>
                 {% if game.discount %}（-{{ game.discount }}%）{% endif %}
             </p>
         </article>

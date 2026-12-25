@@ -1,4 +1,5 @@
 {% extends "store/base.html" %}
+{% load store_extras %}
 
 {% block title %}確認退款內容{% endblock %}
 
@@ -18,7 +19,7 @@
                 </tr>
                 <tr>
                     <th>退款金額</th>
-                    <td><strong>NT${{ item.game.final_price }}</strong></td>
+                    <td><strong>{{ item.game.final_price|price_text }}</strong>{% if not item.game.final_price %}<br><small class="muted">免費遊戲沒有退款金額，送出後只會從收藏庫移除。</small>{% endif %}</td>
                 </tr>
                 <tr>
                     <th>退款方式</th>

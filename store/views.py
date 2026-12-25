@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 from django.db.models import ExpressionWrapper, F, IntegerField, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -28,10 +29,25 @@ PRICE_CHOICES = [
 ]
 
 
+def filter_preview_data(games):
+    return [
+        {
+            "zh": game.supports_zh_tw,
+            "tags": [tag.id for tag in game.tags.all()],
+            "min": game.min_players,
+            "max": game.max_players,
+            "final": game.final_price,
+            "sale": game.discount > 0,
+        }
+        for game in games
+    ]
+
+
 def index(request):
     sale_games = Game.objects.filter(discount__gt=0).prefetch_related("tags")
     context = {
         "sale_games": sale_games,
+        "preview_games": filter_preview_data(Game.objects.prefetch_related("tags")),
         "total_games": Game.objects.count(),
         "all_tags": Tag.objects.all(),
         "price_choices": PRICE_CHOICES,
@@ -70,6 +86,8 @@ def search(request):
         games = games.filter(Q(name__icontains=q) | Q(description__icontains=q))
         applied.append((f"關鍵字：{q}", remove_param_url(request, "q")))
 
+    preview_games = filter_preview_data(games)
+
     if zh:
         games = games.filter(supports_zh_tw=True)
         applied.append(("繁體中文", remove_param_url(request, "zh")))
@@ -105,6 +123,7 @@ def search(request):
 
     context = {
         "games": games,
+        "preview_games": preview_games,
         "result_count": games.count(),
         "total_games": Game.objects.count(),
         "applied": applied,
@@ -175,6 +194,14 @@ def signup(request):
     return render(request, "store/signup.html", {"form": form})
 
 
+def username_check(request):
+    username = request.GET.get("username", "").strip()[:150]
+    if not username:
+        return JsonResponse({"available": False})
+    exists = User.objects.filter(username__iexact=username).exists()
+    return JsonResponse({"available": not exists})
+
+
 @login_required
 def refund_request(request, pk):
     item = get_object_or_404(Library.objects.select_related("game"), pk=pk, user=request.user)
@@ -216,6 +243,7 @@ PAGE_IDS = {
 EVENT_TYPES = {
     "page_view", "page_duration", "nav_click", "button_click",
     "search", "filter_change", "form_invalid", "feedback_submit",
+    "minigame_start", "minigame_end", "pc_check",
 }
 
 EVENT_REQUIRED = ["event_id", "session_id", "seq", "event_type", "page_id", "occurred_at"]
@@ -223,7 +251,8 @@ EVENT_REQUIRED = ["event_id", "session_id", "seq", "event_type", "page_id", "occ
 EVENT_DATA_FIELDS = {
     "result_count", "keyword_length", "filter_count", "zh", "tag_count",
     "players", "price", "sale", "game_id", "visible_ms", "reason",
-    "logged_in", "rating", "field",
+    "logged_in", "rating", "field", "score", "mode", "result",
+    "gpu_level", "pass_count", "warn_count", "unknown_count",
 }
 
 MAX_BODY_BYTES = 8192

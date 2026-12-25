@@ -1,8 +1,11 @@
 {% extends "store/base.html" %}
+{% load static store_extras %}
 
 {% block title %}商店首頁{% endblock %}
 
 {% block page_id %}home{% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'store/filter-preview.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <main>
@@ -10,10 +13,10 @@
         <h1>快速找遊戲</h1>
         <p>不用懂遊戲術語，選幾個條件就好</p>
 
-        <form action="{% url 'search' %}" method="get">
+        <form action="{% url 'search' %}" method="get" data-filter-preview data-submit-label="找遊戲">
             <fieldset>
                 <legend>語言</legend>
-                <label class="chip-option"><input type="checkbox" name="zh" value="1"><span>繁體中文</span></label>
+                <label class="chip-option"><input type="checkbox" name="zh" value="1"><span>只看支援繁體中文</span></label>
             </fieldset>
 
             <fieldset>
@@ -32,18 +35,21 @@
                 <label class="chip-option"><input type="checkbox" name="sale" value="1"><span>特價中</span></label>
             </fieldset>
 
-            <button type="submit" class="btn-primary" data-track="quick_search_submit" data-track-type="button_click">找遊戲（共 {{ total_games }} 款）</button>
+            <button type="submit" class="btn-primary" data-track="quick_search_submit" data-track-type="button_click" data-preview-submit>找遊戲（共 {{ total_games }} 款）</button>
+            <p class="preview-hint">選項旁的數字是「選了之後會有幾款」，變灰的選項代表沒有符合的遊戲。</p>
         </form>
+        {{ preview_games|json_script:"preview-games" }}
     </section>
 
     <section class="game-grid">
         <h2>本週特價</h2>
 
         {% for game in sale_games %}
-        <article style="--cover: {{ game.cover_color }};">
+        <article class="game-card">
+            {% game_cover game %}
             <h3><a href="{% url 'game_detail' game.pk %}" data-track="sale_game_card" data-game-id="{{ game.pk }}">{{ game.name }}</a></h3>
-            <p>{% for tag in game.tags.all %}{{ tag.name }}{% if not forloop.last %}、{% endif %}{% endfor %}{% if game.supports_zh_tw %}｜✓ 繁體中文{% endif %}</p>
-            <p><del>NT${{ game.price }}</del> <strong>NT${{ game.final_price }}</strong>（-{{ game.discount }}%）</p>
+            <p>{{ game.players_display }}{% for tag in game.tags.all %}・{{ tag.name }}{% endfor %}{% if game.supports_zh_tw %}｜✓ 繁體中文{% endif %}</p>
+            <p><del>{{ game.price|price_text }}</del> <strong>{{ game.final_price|price_text }}</strong>（-{{ game.discount }}%）</p>
         </article>
         {% empty %}
         <p>本週沒有特價遊戲。</p>

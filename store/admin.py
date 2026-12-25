@@ -38,10 +38,11 @@ class GameAdmin(admin.ModelAdmin):
     filter_horizontal = ["tags"]
     inlines = [EditionInline]
     fieldsets = [
-        ("基本資料", {"fields": ["name", "description", "tags", "cover_color"]}),
+        ("基本資料", {"fields": ["name", "description", "features", "tags"]}),
+        ("封面與試玩", {"fields": ["cover_color", "cover_icon", "cover_scene", "play_mode"]}),
         ("價格", {"fields": ["price", "discount"]}),
         ("購買前重點", {"fields": ["rating", "supports_zh_tw", "min_players", "max_players"]}),
-        ("電腦需求", {"fields": ["os_requirement", "memory_gb", "storage_gb"]}),
+        ("電腦需求", {"fields": ["os_requirement", "cpu_requirement", "cpu_threads", "gpu_requirement", "gpu_level", "memory_gb", "storage_gb"]}),
     ]
 
     def get_queryset(self, request):
