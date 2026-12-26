@@ -45,6 +45,9 @@
     input.classList.remove("is-ok", "is-bad");
   }
 
+  Array.prototype.forEach.call(form.querySelectorAll("ul"), function (list) {
+    list.style.display = "none";
+  });
   const help = password.parentElement.querySelector(".helptext");
   if (help) {
     help.style.display = "none";

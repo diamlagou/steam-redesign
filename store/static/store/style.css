@@ -1273,6 +1273,12 @@ aside .preview-hint {
     pointer-events: none;
 }
 
+.minigame-hud span {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(8, 12, 20, .55);
+}
+
 .minigame-overlay {
     position: absolute;
     inset: 0;
